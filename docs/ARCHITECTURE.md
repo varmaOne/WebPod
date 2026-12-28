@@ -176,6 +176,14 @@ See [BENCHMARKS.md](BENCHMARKS.md).
   WebPod generated, Pod names are sanitised before they become file names, and
   download file names are reduced to their last component.
 - A link the user clicks that leaves the service opens in the default browser.
+- Links out of the web are never opened on a page's say-so alone: `mailto:` and
+  `tel:` open when clicked, other apps' links ask first, and schemes that reach
+  local files, network shares or scripts are refused.
+- A Touch ID lock guards the interface: a locked Pod (or Hub) must be unlocked
+  before it is shown, edited or has its lock changed. It does not encrypt the
+  profile on disk, which is protected by the user account's file permissions.
+- In CI, third-party actions are pinned to commits and each secret is passed
+  only to the step that needs it.
 - Camera and microphone are granted to the service's own origin (macOS still
   asks the user once per app); embedded third parties get an explicit prompt.
 - Plain HTTP is allowed on the local network only.

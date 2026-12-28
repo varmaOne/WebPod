@@ -17,13 +17,31 @@ thread_local! {
     static WINDOW: RefCell<Option<Retained<NSWindow>>> = const { RefCell::new(None) };
 }
 
-/// Change one setting, save, and re-apply settings across the Hub.
-pub fn set(key: &str, value: Value) {
+fn apply(key: &str, value: Value) {
     let result = state::with(|a| a.store.settings.set(key, value).and_then(|()| a.store.save_settings()));
     if let Err(e) = result {
         ui::alert("Could not save the setting", &e.to_string());
     }
     hub::settings_changed();
+}
+
+/// Change one setting, save, and re-apply settings across the Hub.
+///
+/// While the Hub is locked with Touch ID, changing the lock itself (turning it
+/// off, or changing how soon it locks again) asks for Touch ID first.
+pub fn set(key: &str, value: Value) {
+    let guarded = matches!(key, "lock_hub" | "relock_minutes") && state::with(|a| a.store.settings.lock_hub);
+    if !guarded {
+        return apply(key, value);
+    }
+    let key = key.to_string();
+    crate::auth::authenticate("change WebPod’s lock settings", move |ok| {
+        if ok {
+            apply(&key, value.clone());
+        } else if WINDOW.with(|w| w.borrow().is_some()) {
+            show(); // put the control back to the saved value
+        }
+    });
 }
 
 fn get(key: &str) -> Value {

@@ -2,6 +2,9 @@ name: Release
 
 # Push a tag like v1.2.0 (stable) or v1.3.0-beta.1 (beta channel) that matches
 # the version in Cargo.toml. See docs/RELEASING.md for the secrets this uses.
+#
+# Third-party actions are pinned to commits, and each secret is passed only to
+# the one step that needs it, so build tooling never sees signing material.
 on:
   push:
     tags: ["v*"]
@@ -13,23 +16,19 @@ jobs:
   release:
     runs-on: macos-latest
     env:
+      # Not secrets: a public key, a signing identity name and a public address.
       SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
-      FEED_URL: ${{ vars.FEED_URL }}
-      SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
       CODESIGN_IDENTITY: ${{ vars.CODESIGN_IDENTITY }}
-      MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
-      MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-      APPLE_ID: ${{ secrets.APPLE_ID }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-      APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+      FEED_URL: ${{ vars.FEED_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0 # the build number is the commit count
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
+          toolchain: stable
           targets: aarch64-apple-darwin,x86_64-apple-darwin
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
       - name: Check the tag matches the version
         run: |
@@ -41,8 +40,11 @@ jobs:
         run: cargo test --workspace --locked
 
       - name: Import the signing certificate
-        if: env.MACOS_CERTIFICATE != ''
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
         run: |
+          if [ -z "$MACOS_CERTIFICATE" ]; then echo "No Developer ID certificate configured; the build will be ad-hoc signed."; exit 0; fi
           keychain=$RUNNER_TEMP/signing.keychain-db
           password=$(uuidgen)
           security create-keychain -p "$password" "$keychain"
@@ -61,8 +63,12 @@ jobs:
         run: ./scripts/package.sh
 
       - name: Notarize
-        if: env.APPLE_ID != ''
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: |
+          if [ -z "$APPLE_ID" ]; then echo "No notarization credentials configured; skipping."; exit 0; fi
           xcrun notarytool submit "$DMG" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
           xcrun stapler staple "$DMG"
 
@@ -74,5 +80,8 @@ jobs:
           gh release create "$GITHUB_REF_NAME" "$DMG" --generate-notes $prerelease
 
       - name: Publish the update feed
-        if: env.SPARKLE_PRIVATE_KEY != ''
-        run: ./scripts/publish-feed.sh "$DMG"
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          if [ -z "$SPARKLE_PRIVATE_KEY" ]; then echo "No update signing key configured; skipping the feed."; exit 0; fi
+          ./scripts/publish-feed.sh "$DMG"

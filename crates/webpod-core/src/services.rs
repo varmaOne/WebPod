@@ -73,6 +73,40 @@ pub fn normalize_url(input: &str) -> Result<String> {
     Ok(url)
 }
 
+/// What to do when a page asks to open a link that is not a web address.
+#[derive(Debug, PartialEq, Clone, Copy)]
+pub enum External {
+    /// Ordinary contact links: open when the user clicked them.
+    Open,
+    /// Another app's link: ask the user first.
+    Ask,
+    /// Schemes that reach local files, network shares or scripts: never open.
+    Block,
+}
+
+/// Classify a non-web URL scheme a page wants to open. A website must not be
+/// able to open local files, mount shares or run scripts through the Pod.
+pub fn external_scheme(scheme: &str) -> External {
+    match scheme.to_ascii_lowercase().as_str() {
+        "mailto" | "tel" | "sms" | "facetime" | "facetime-audio" => External::Open,
+        "file"
+        | "smb"
+        | "afp"
+        | "nfs"
+        | "ftp"
+        | "ssh"
+        | "telnet"
+        | "vnc"
+        | "javascript"
+        | "vbscript"
+        | "applescript"
+        | "x-apple.systempreferences"
+        | "" => External::Block,
+        s if s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.')) => External::Ask,
+        _ => External::Block,
+    }
+}
+
 /// A short Pod name from a page title: drops an unread count and any tagline
 /// ("(3) GitHub · Build software" becomes "GitHub").
 pub fn name_from_title(title: &str) -> String {
@@ -191,6 +225,17 @@ mod tests {
         assert_eq!(c.detect("https://instagram.com/direct/inbox/").id, "instagram");
         assert_eq!(c.detect("https://example.com").id, "generic");
         assert_eq!(c.detect("https://notwhatsapp.com").id, "generic");
+    }
+
+    #[test]
+    fn links_that_leave_the_web() {
+        assert_eq!(external_scheme("mailto"), External::Open);
+        assert_eq!(external_scheme("TEL"), External::Open);
+        assert_eq!(external_scheme("slack"), External::Ask);
+        assert_eq!(external_scheme("zoommtg"), External::Ask);
+        for dangerous in ["file", "FILE", "smb", "afp", "ssh", "javascript", "x-apple.systempreferences", "", "we ird", "a/b"] {
+            assert_eq!(external_scheme(dangerous), External::Block, "{dangerous:?}");
+        }
     }
 
     #[test]

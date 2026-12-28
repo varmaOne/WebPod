@@ -18,6 +18,7 @@ use std::collections::HashMap;
 use std::ffi::c_void;
 use std::rc::Rc;
 use webpod_core::profile::{self, ProfileLock};
+use webpod_core::services::{self, External};
 use webpod_core::{Pod, Service};
 
 pub enum WebEvent {
@@ -103,8 +104,18 @@ define_class!(
             let policy = if unsafe { action.shouldPerformDownload() } {
                 WKNavigationActionPolicy::Download
             } else if !matches!(scheme.as_str(), "http" | "https" | "about" | "blob" | "data") {
-                // mailto:, tel:, app links: hand to the system.
-                crate::ui::open_url(&url);
+                // A link out of the web (mailto:, another app). A page must not be able to
+                // open local files or arbitrary apps on its own, so this is never automatic.
+                let clicked = unsafe { action.navigationType() } == WKNavigationType::LinkActivated;
+                match services::external_scheme(&scheme) {
+                    External::Open if clicked && main_frame => crate::ui::open_url(&url),
+                    External::Open | External::Ask if main_frame => {
+                        let shown: String = url.chars().take(120).collect();
+                        let target = url.clone();
+                        crate::ui::confirm_then("This website wants to open another app", &shown, "Open", false, move || crate::ui::open_url(&target));
+                    }
+                    _ => {}
+                }
                 WKNavigationActionPolicy::Cancel
             } else if main_frame
                 && unsafe { action.navigationType() } == WKNavigationType::LinkActivated

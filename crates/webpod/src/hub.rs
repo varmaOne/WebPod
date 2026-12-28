@@ -394,10 +394,21 @@ fn new_pod() {
 
 fn edit_pod(id: &str) {
     let (Some(window), Some(pod)) = (widgets(|w| w.window.clone()), state::with(|a| a.store.pod(id).cloned())) else { return };
-    pod_sheet::present(&window, Some(pod), |_| {
-        refresh_sidebar();
-        show_content();
-    });
+    let present = move || {
+        pod_sheet::present(&window, Some(pod.clone()), |_| {
+            refresh_sidebar();
+            show_content();
+        })
+    };
+    // The Edit sheet can turn a Pod's lock off, so a locked Pod asks for Touch ID first.
+    match state::with(|a| a.store.pod(id).map(|p| (p.lock, p.name.clone()))) {
+        Some((true, name)) => auth::authenticate(&format!("edit {name}"), move |ok| {
+            if ok {
+                present()
+            }
+        }),
+        _ => present(),
+    }
 }
 
 /// Open the Pod as its own app (the default experience), regenerating its bundle if needed.
