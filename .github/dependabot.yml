@@ -1,0 +1,17 @@
+version: 2
+updates:
+  # One grouped pull request per ecosystem per month: macOS CI minutes are expensive on a private repository.
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      rust:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Lint
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Test
+        # Includes an end-to-end test that drives real WebKit and generates a real Pod app.
+        run: cargo test --workspace --locked
+      - name: Package
+        run: ./scripts/package.sh
+      - name: Archive the app
+        run: ditto -c -k --keepParent dist/WebPod.app dist/WebPod.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WebPod-unsigned
+          path: dist/WebPod.zip
+          retention-days: 14

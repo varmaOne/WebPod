@@ -1,0 +1,27 @@
+name: Service configurations
+
+# Service adapters ship independently of the app: when services.json changes
+# on main, sign it and publish it to the feed. Installed apps pick it up
+# without an app update (bump "version" in the file, or they will ignore it).
+on:
+  push:
+    branches: [main]
+    paths: ["crates/webpod-core/assets/services.json"]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: macos-latest
+    env:
+      SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Check the catalog
+        run: cargo test -p webpod-core --locked services
+      - name: Sign and publish
+        if: env.SPARKLE_PRIVATE_KEY != ''
+        run: ./scripts/publish-feed.sh

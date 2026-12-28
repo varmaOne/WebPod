@@ -1,0 +1,15 @@
+[package]
+name = "webpod-core"
+description = "WebPod core: pods, profiles, service adapters and app-bundle generation (no UI)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4"] }
+ed25519-dalek = "2"
+base64 = "0.22"

@@ -1,0 +1,34 @@
+{
+  "version": 2,
+  "safari_version": "26.0",
+  "services": [
+    {
+      "id": "whatsapp",
+      "name": "WhatsApp",
+      "url": "https://web.whatsapp.com/",
+      "hosts": ["whatsapp.com", "whatsapp.net"],
+      "app_store_id": "310633997",
+      "nav": []
+    },
+    {
+      "id": "instagram",
+      "name": "Instagram",
+      "url": "https://www.instagram.com/",
+      "hosts": ["instagram.com", "cdninstagram.com", "facebook.com", "fbcdn.net"],
+      "app_store_id": "389801252",
+      "nav": [
+        { "title": "Home", "symbol": "house", "path": "/" },
+        { "title": "Search", "symbol": "magnifyingglass", "path": "/explore/" },
+        { "title": "Reels", "symbol": "play.rectangle", "path": "/reels/" },
+        { "title": "Messages", "symbol": "paperplane", "path": "/direct/inbox/" }
+      ]
+    },
+    {
+      "id": "generic",
+      "name": "Website",
+      "url": "",
+      "hosts": [],
+      "nav": []
+    }
+  ]
+}
