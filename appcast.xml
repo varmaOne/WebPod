@@ -1,0 +1,14 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>WebPod</title>
+        <item>
+            <title>0.1.0</title>
+            <pubDate>Tue, 29 Dec 2026 18:37:58 +0000</pubDate>
+            <sparkle:version>5</sparkle:version>
+            <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/varmaOne/WebPod/releases/download/v0.1.0/WebPod-0.1.0.dmg" length="2842342" type="application/octet-stream" sparkle:edSignature="J3J35AUxC2LSw3hj60+AM5cFXPqgSHSLS6yHciNalnLS3Zx7x4hjwsYVO5wBWIx074LFX2xYCU0puYeXg4UhBA=="/>
+        </item>
+    </channel>
+</rss>
