@@ -71,7 +71,8 @@ if [ -n "$KEY" ]; then
 	<key>SUFeedURL</key><string>$FEED</string>
 	<key>SUPublicEDKey</key><string>$KEY</string>
 	<key>SUEnableAutomaticChecks</key><true/>"
-    CACHE=target/sparkle-$SPARKLE_VERSION
+    # Kept out of target/: the CI build cache prunes loose files there and would hand back half a framework.
+    CACHE=dist/sparkle-$SPARKLE_VERSION
     if [ ! -d "$CACHE/Sparkle.framework" ]; then
         mkdir -p "$CACHE"
         curl -fsSL -o "$CACHE/Sparkle.tar.xz" "https://github.com/sparkle-project/Sparkle/releases/download/$SPARKLE_VERSION/Sparkle-$SPARKLE_VERSION.tar.xz"

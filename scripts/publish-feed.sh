@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 
 SPARKLE_VERSION=$(sed -n 's/^SPARKLE_VERSION=//p' scripts/package.sh)
 SPARKLE_SHA256=$(sed -n 's/^SPARKLE_SHA256=//p' scripts/package.sh)
-TOOLS=target/sparkle-$SPARKLE_VERSION
+TOOLS=dist/sparkle-$SPARKLE_VERSION
 if [ ! -x "$TOOLS/bin/sign_update" ]; then
     mkdir -p "$TOOLS"
     curl -fsSL -o "$TOOLS/Sparkle.tar.xz" "https://github.com/sparkle-project/Sparkle/releases/download/$SPARKLE_VERSION/Sparkle-$SPARKLE_VERSION.tar.xz"
