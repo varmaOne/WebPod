@@ -46,7 +46,7 @@ printf 'APPL????' > "$CONTENTS/PkgInfo"
 
 # The MIT and BSD terms of the dependencies ask for their text in binary copies.
 NOTICES=$CONTENTS/Resources/THIRD-PARTY-LICENSES.txt
-cargo tree --locked -p webpod -e normal --prefix none --format '{p}|{l}' --target aarch64-apple-darwin --target x86_64-apple-darwin |
+cargo tree --color never --locked -p webpod -e normal --prefix none --format '{p}|{l}' --target aarch64-apple-darwin --target x86_64-apple-darwin |
     grep -v -e ' (/' -e '^$' | sed 's/ (\*)$//; s/ (proc-macro)//; s/^\([^ ]*\) v/\1-/' | sort -u | while IFS='|' read -r crate license; do
         printf '\n==== %s (%s)\n\n' "$crate" "$license"
         for dir in "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/"$crate"; do
