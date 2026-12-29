@@ -44,6 +44,27 @@ lipo -create $BINARIES -output "$CONTENTS/MacOS/WebPod"
 rm "$CONTENTS/Resources/AppIcon.png"
 printf 'APPL????' > "$CONTENTS/PkgInfo"
 
+# The MIT and BSD terms of the dependencies ask for their text in binary copies.
+NOTICES=$CONTENTS/Resources/THIRD-PARTY-LICENSES.txt
+cargo tree --locked -p webpod -e normal --prefix none --format '{p}|{l}' --target aarch64-apple-darwin --target x86_64-apple-darwin |
+    grep -v -e ' (/' -e '^$' | sed 's/ (\*)$//; s/ (proc-macro)//; s/^\([^ ]*\) v/\1-/' | sort -u | while IFS='|' read -r crate license; do
+        printf '\n==== %s (%s)\n\n' "$crate" "$license"
+        for dir in "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/"$crate"; do
+            # Dual-licensed crates are used under their non-Apache option, so that is the text included.
+            files=$(find "$dir" -maxdepth 1 -type f \( -iname 'LICEN[SC]E*' -o -iname 'COPYING*' -o -iname 'UNLICENSE*' \) ! -iname '*APACHE*' | sort)
+            [ -n "$files" ] || files=$(find "$dir" -maxdepth 1 -type f -iname 'LICEN[SC]E*' | sort)
+            for file in $files; do cat "$file"; echo; done
+            # The objc2 crates are published without their license file; scripts/ has a copy.
+            # Anything else without one stops the build, so a new dependency cannot slip through.
+            [ -n "$files" ] || case "$crate" in
+                objc2-[0-9]* | objc2-encode-* | objc2-foundation-* | block2-*) cat scripts/objc2-LICENSE-MIT.txt ;;
+                objc2-* | dispatch2-*) echo "Used under the Zlib license, which asks for no notice in binary copies." ;;
+                *) echo "No license file found for $crate" >&2; exit 1 ;;
+            esac
+        done
+    done > "$NOTICES"
+grep -q '^==== ed25519-dalek' "$NOTICES" && grep -q 'Redistribution and use' "$NOTICES" && grep -q 'Permission is hereby granted' "$NOTICES"
+
 UPDATES=""
 if [ -n "$KEY" ]; then
     UPDATES="
@@ -59,6 +80,7 @@ if [ -n "$KEY" ]; then
     fi
     mkdir -p "$CONTENTS/Frameworks"
     ditto "$CACHE/Sparkle.framework" "$CONTENTS/Frameworks/Sparkle.framework"
+    { printf '\n==== Sparkle %s\n\n' "$SPARKLE_VERSION"; cat "$CACHE/LICENSE"; } >> "$NOTICES"
 fi
 
 cat > "$CONTENTS/Info.plist" <<PLIST

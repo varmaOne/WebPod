@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/varmaOne/WebPod/actions/workflows/ci.yml"><img src="https://github.com/varmaOne/WebPod/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/varmaOne/WebPod/releases/latest"><img src="https://img.shields.io/github/v/release/varmaOne/WebPod?color=2EA44F" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-000000?logo=apple&logoColor=white" alt="macOS 14 or later">
   <img src="https://img.shields.io/badge/Apple%20Silicon-native-555555?logo=apple&logoColor=white" alt="Apple Silicon native">
   <img src="https://img.shields.io/badge/Rust-1.89%2B-CE422B?logo=rust&logoColor=white" alt="Rust 1.89 or later">
@@ -60,6 +61,8 @@ You can switch at any time from the toolbar. A Pod stays signed in when it moves
 ## Getting started
 
 Download `WebPod-x.y.z.dmg` from [Releases](https://github.com/varmaOne/WebPod/releases), drag WebPod to Applications and open it. You need macOS 14 or later.
+
+WebPod is not notarized by Apple yet, so macOS blocks it the first time. Open System Settings, go to Privacy & Security and press Open Anyway. You only do this once.
 
 To make your first Pod:
 
@@ -140,4 +143,6 @@ There is also a developer mode in Settings that pulls the source, runs the tests
 
 ## License
 
-[MIT](LICENSE). Service names and icons belong to their owners. WebPod does not ship them: a Pod's icon is fetched from the service when you create the Pod.
+[MIT](LICENSE). Service names and icons belong to their owners. WebPod does not ship them: a Pod's icon is fetched from the service when you create the Pod. WebPod is an independent project and is not affiliated with or endorsed by Meta, WhatsApp, Instagram or any other service it opens.
+
+WebPod is built on [objc2](https://github.com/madsmtm/objc2) and updates itself with [Sparkle](https://sparkle-project.org). The license of every library compiled into the app is in `WebPod.app/Contents/Resources/THIRD-PARTY-LICENSES.txt`.
